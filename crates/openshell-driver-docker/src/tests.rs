@@ -1819,6 +1819,9 @@ fn sandbox_bundle_prepares_only_the_driver_managed_workspace() {
 
 #[test]
 fn sandbox_bundle_stages_private_tls_server_material() {
+    let options = serde_json::to_value(sandbox_bundle_upload_options()).unwrap();
+    assert_eq!(options["path"], "/");
+    assert_eq!(options["copyUIDGID"], "false");
     let identity = test_workload_identity();
     let archive = docker_sandbox_bundle_archive(
         b"sandbox-binary",

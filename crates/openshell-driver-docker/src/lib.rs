@@ -4795,6 +4795,15 @@ fn docker_sandbox_bundle_archive(
         .map_err(|error| Status::internal(format!("finish Docker sandbox archive: {error}")))
 }
 
+fn sandbox_bundle_upload_options() -> bollard::query_parameters::UploadToContainerOptions {
+    // Docker's copyUIDGID overrides the tar owners with the container's USER.
+    // The bundle assigns the executable to root and private files to the workload.
+    UploadToContainerOptionsBuilder::default()
+        .path("/")
+        .copy_uidgid("false")
+        .build()
+}
+
 async fn stage_docker_sandbox_bundle(
     docker: &Docker,
     container_id: &str,
@@ -4811,14 +4820,10 @@ async fn stage_docker_sandbox_bundle(
         identity,
         workspace_root,
     )?;
-    let options = UploadToContainerOptionsBuilder::default()
-        .path("/")
-        .copy_uidgid("true")
-        .build();
     docker
         .upload_to_container(
             container_id,
-            Some(options),
+            Some(sandbox_bundle_upload_options()),
             bollard::body_full(Bytes::from(archive)),
         )
         .await
